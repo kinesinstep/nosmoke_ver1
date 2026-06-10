@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚭 금연 출석 캘린더</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+  :root {
+    --navy: #1a2744;
+    --navy-mid: #2d3f6e;
+    --blue: #4a6fa5;
+    --sky: #7eb8d4;
+    --mint: #5bbfb5;
+    --gold: #f0c040;
+    --bg: #f0f4fb;
+    --white: #ffffff;
+    --text: #1a2744;
+    --gray: #8a94a8;
+    --light: #e4ecf7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  /* ── 헤더 ── */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    color: var(--gray);
+  }
+
+  /* ── 진행 바 ── */
+  .progress-wrap {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 12px rgba(26,39,68,.08);
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--navy-mid);
+    margin-bottom: 10px;
+  }
+  .progress-bar-bg {
+    background: var(--light);
+    border-radius: 100px;
+    height: 14px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--blue), var(--mint));
+    transition: width .5s ease;
+    width: 0%;
+  }
+
+  /* ── 마일스톤 카드 ── */
+  .milestones {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .milestone {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 18px 20px;
+    border-left: 5px solid var(--light);
+    box-shadow: 0 2px 10px rgba(26,39,68,.06);
+    transition: all .2s;
+    cursor: default;
+  }
+  .milestone.reached {
+    border-left-color: var(--mint);
+    background: linear-gradient(135deg, #f0faf9, #fff);
+  }
+  .milestone.next {
+    border-left-color: var(--gold);
+    background: linear-gradient(135deg, #fffdf0, #fff);
+  }
+  .milestone-day {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 4px;
+  }
+  .milestone.reached .milestone-day { color: var(--mint); }
+  .milestone.next .milestone-day { color: #c8960a; }
+  .milestone-title {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .milestone-change {
+    font-size: 0.82rem;
+    color: var(--blue);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .milestone-quote {
+    font-size: 0.85rem;
+    color: #4a5568;
+    line-height: 1.55;
+  }
+  .milestone-badge {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .reached .milestone-badge { background: #d4f5f1; color: var(--mint); }
+  .next .milestone-badge    { background: #fff3c4; color: #a07000; }
+  .locked .milestone-badge  { background: var(--light); color: var(--gray); }
+
+  /* ── 캘린더 ── */
+  .calendar-section {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 2px 16px rgba(26,39,68,.08);
+    margin-bottom: 24px;
+  }
+  .calendar-title {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--navy);
+    margin-bottom: 18px;
+  }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .day-label {
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--gray);
+    padding-bottom: 6px;
+  }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s;
+    border: 2px solid transparent;
+    background: var(--light);
+    color: var(--gray);
+    user-select: none;
+    position: relative;
+  }
+  .day-cell:hover { transform: scale(1.08); border-color: var(--sky); }
+  .day-cell.checked {
+    background: linear-gradient(135deg, var(--mint), #48b0a6);
+    color: white;
+    border-color: transparent;
+  }
+  .day-cell.today {
+    border-color: var(--gold);
+    background: var(--white);
+    color: var(--navy);
+  }
+  .day-cell.milestone-day-cell::after {
+    content: '⭐';
+    font-size: 0.55rem;
+    position: absolute;
+    top: 2px;
+    right: 3px;
+  }
+  .day-cell .day-num { line-height: 1; }
+
+  /* ── 버튼 ── */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 11px 26px;
+    border-radius: 100px;
+    border: none;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: white;
+    box-shadow: 0 4px 14px rgba(26,39,68,.25);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(26,39,68,.3); }
+  .btn-ghost {
+    background: var(--light);
+    color: var(--navy-mid);
+  }
+  .btn-ghost:hover { background: #d0ddf0; }
+
+  /* ── 팝업 ── */
+  .popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,18,40,.55);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .popup-overlay.show { display: flex; }
+  .popup {
+    background: white;
+    border-radius: 24px;
+    padding: 32px 28px;
+    max-width: 380px;
+    width: 90%;
+    text-align: center;
+    animation: popIn .25s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(.85); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  .popup-icon { font-size: 2.8rem; margin-bottom: 12px; }
+  .popup-day  { font-size: 0.85rem; font-weight: 700; color: var(--gray); margin-bottom: 4px; }
+  .popup-title { font-size: 1.3rem; font-weight: 900; color: var(--navy); margin-bottom: 8px; }
+  .popup-change {
+    font-size: 0.85rem; color: var(--blue); font-weight: 600;
+    background: var(--light); border-radius: 8px; padding: 8px 14px;
+    margin-bottom: 14px;
+  }
+  .popup-quote {
+    font-size: 0.95rem; color: #4a5568; line-height: 1.65;
+    margin-bottom: 20px;
+  }
+
+  /* ── 오늘 출석 배너 ── */
+  .today-banner {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    border-radius: 16px;
+    padding: 20px 24px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .today-banner-left h2 { font-size: 1.15rem; font-weight: 900; }
+  .today-banner-left p  { font-size: 0.85rem; opacity: .75; margin-top: 3px; }
+  .btn-checkin {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 100px;
+    padding: 10px 22px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-checkin:hover { transform: scale(1.05); }
+  .btn-checkin:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  /* ── 통계 ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--white);
+    border-radius: 14px;
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(26,39,68,.06);
+  }
+  .stat-num {
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: var(--navy);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-top: 4px;
+  }
+
+  .reset-note { text-align:center; font-size:0.75rem; color:var(--gray); margin-top:8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🚭 금연 출석 캘린더</h1>
+  <p>매일 체크하며 60일 금연에 도전하세요!</p>
+</div>
+
+<div class="today-banner">
+  <div class="today-banner-left">
+    <h2 id="todayTitle">오늘의 출석</h2>
+    <p id="todaySub">버튼을 눌러 오늘 금연을 기록하세요</p>
+  </div>
+  <button class="btn-checkin" id="checkinBtn" onclick="checkInToday()">✅ 출석 체크</button>
+</div>
+
+<div class="stats">
+  <div class="stat-card">
+    <div class="stat-num" id="statDays">0</div>
+    <div class="stat-label">금연 일수</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="statStreak">0</div>
+    <div class="stat-label">연속 일수</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="statNext">-</div>
+    <div class="stat-label">다음 마일스톤</div>
+  </div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>60일 금연 도전</span>
+    <span id="progressText">0 / 60일</span>
+  </div>
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+</div>
+
+<div class="milestones" id="milestones"></div>
+
+<div class="calendar-section">
+  <div class="calendar-title">📅 60일 출석 현황</div>
+  <div class="calendar-grid" id="calendarGrid"></div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="resetAll()">🔄 초기화</button>
+  </div>
+  <p class="reset-note">※ 데이터는 이 브라우저에만 저장됩니다</p>
+</div>
+
+<div class="popup-overlay" id="popupOverlay" onclick="closePopup(event)">
+  <div class="popup" id="popup">
+    <div class="popup-icon" id="popupIcon"></div>
+    <div class="popup-day"  id="popupDay"></div>
+    <div class="popup-title" id="popupTitle"></div>
+    <div class="popup-change" id="popupChange"></div>
+    <div class="popup-quote" id="popupQuote"></div>
+    <button class="btn btn-primary" onclick="closePopup()">확인</button>
+  </div>
+</div>
+
+<script>
+const MILESTONES = [
+  { day:1,  icon:'🫁', title:'산소 충전 완료',     change:'혈중 일산화탄소 소멸 및 산소 수치 정상화', quote:'오늘부터 몸속 세포들이 신선한 산소로 숨을 쉬기 시작합니다!' },
+  { day:3,  icon:'👃', title:'감각의 부활',        change:'후각과 미각 신경 재생',                    quote:'음식 맛과 향이 평소보다 훨씬 풍부하게 느껴지기 시작합니다.' },
+  { day:7,  icon:'🔓', title:'니코틴 해방일',      change:'체내 니코틴 100% 배출 및 기관지 이완',     quote:'몸속 니코틴이 완전히 빠져나갔습니다. 숨쉬기가 한결 편해집니다!' },
+  { day:14, icon:'🚶', title:'가벼워진 발걸음',    change:'혈액 순환 개선 및 체력 향상',              quote:'혈액 순환이 원활해져 계단을 오를 때 숨이 훨씬 덜 찹니다.' },
+  { day:21, icon:'✨', title:'꿀피부의 시작',      change:'피부 모세혈관 혈류량 증가',                quote:'칙칙했던 안색이 맑아지고, 피부에 자연스러운 생기가 돕니다!' },
+  { day:30, icon:'🫧', title:'청소되는 청정 폐',   change:'폐 섬모 운동 활성화로 노폐물 배출',         quote:'폐가 스스로 청소를 시작했습니다. 아침 기침과 가래가 줄어듭니다.' },
+  { day:35, icon:'🌙', title:'숙면과 아침의 기적', change:'수면 패턴 정상화 및 만성 피로 완화',        quote:'깊은 잠을 자게 되며, 아침에 눈을 떴을 때 개운함이 달라집니다.' },
+  { day:56, icon:'🛡️', title:'면역력 레벨업',      change:'폐 기능 30% 이상 향상 및 면역 세포 활성화', quote:'폐 기능이 대폭 향상되어 쉽게 지치지 않는 무적 면역력을 갖추게 됩니다!' },
+];
+const MILESTONE_DAYS = new Set(MILESTONES.map(m => m.day));
+
+// ── 스토리지 ──
+function load() {
+  try { return JSON.parse(localStorage.getItem('gnc_v2') || '{}'); } catch{ return {}; }
+}
+function save(data) { localStorage.setItem('gnc_v2', JSON.stringify(data)); }
+
+function getCheckedDays() { return load().checked || []; }
+function getStartDate()   { return load().startDate || null; }
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ── 출석 체크 ──
+function checkInToday() {
+  const data = load();
+  if (!data.startDate) data.startDate = todayStr();
+  data.checked = data.checked || [];
+  const today = todayStr();
+  if (!data.checked.includes(today)) {
+    data.checked.push(today);
+    save(data);
+    const dayNum = getDayNum(today, data.startDate);
+    const ms = MILESTONES.find(m => m.day === dayNum);
+    if (ms) showMilestonePopup(ms, dayNum);
+  }
+  render();
+}
+
+function getDayNum(dateStr, startStr) {
+  const a = new Date(startStr), b = new Date(dateStr);
+  return Math.floor((b - a) / 86400000) + 1;
+}
+
+// ── 팝업 ──
+function showMilestonePopup(ms, day) {
+  document.getElementById('popupIcon').textContent   = ms.icon;
+  document.getElementById('popupDay').textContent    = `🎉 ${day}일차 마일스톤 달성!`;
+  document.getElementById('popupTitle').textContent  = ms.title;
+  document.getElementById('popupChange').textContent = ms.change;
+  document.getElementById('popupQuote').textContent  = `"${ms.quote}"`;
+  document.getElementById('popupOverlay').classList.add('show');
+}
+function showDayPopup(day) {
+  const ms = MILESTONES.find(m => m.day === day);
+  if (!ms) return;
+  showMilestonePopup(ms, day);
+}
+function closePopup(e) {
+  if (!e || e.target === document.getElementById('popupOverlay'))
+    document.getElementById('popupOverlay').classList.remove('show');
+}
+
+// ── 렌더 ──
+function render() {
+  const data     = load();
+  const checked  = data.checked || [];
+  const startStr = data.startDate;
+  const today    = todayStr();
+
+  // 연속 일수
+  let streak = 0;
+  if (startStr) {
+    let d = new Date(today);
+    while (true) {
+      const s = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      if (checked.includes(s)) { streak++; d.setDate(d.getDate()-1); }
+      else break;
+    }
+  }
+
+  // 통계
+  const totalDays = checked.length;
+  document.getElementById('statDays').textContent = totalDays;
+  document.getElementById('statStreak').textContent = streak;
+
+  // 다음 마일스톤
+  const currentDay = startStr ? getDayNum(today, startStr) : 0;
+  const nextMs = MILESTONES.find(m => m.day > currentDay);
+  document.getElementById('statNext').textContent = nextMs ? `D-${nextMs.day - currentDay}` : '🎉';
+
+  // 진행 바
+  const pct = Math.min(100, Math.round(totalDays / 60 * 100));
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${totalDays} / 60일`;
+
+  // 오늘 배너
+  const checkedToday = checked.includes(today);
+  document.getElementById('todayTitle').textContent = checkedToday ? '✅ 오늘 출석 완료!' : '오늘의 출석';
+  document.getElementById('todaySub').textContent   = checkedToday
+    ? `${totalDays}일째 금연 중입니다 💙`
+    : '버튼을 눌러 오늘 금연을 기록하세요';
+  document.getElementById('checkinBtn').disabled = checkedToday;
+  document.getElementById('checkinBtn').textContent = checkedToday ? '완료 ✅' : '✅ 출석 체크';
+
+  // 마일스톤 카드
+  const mEl = document.getElementById('milestones');
+  mEl.innerHTML = '';
+  MILESTONES.forEach(ms => {
+    const reached = startStr && getDayNum(today, startStr) >= ms.day && checked.length >= ms.day;
+    const isNext  = nextMs && nextMs.day === ms.day;
+    const cls = reached ? 'reached' : isNext ? 'next' : 'locked';
+    const badge = reached ? '✅ 달성' : isNext ? '🎯 다음 목표' : '🔒 잠김';
+    mEl.innerHTML += `
+      <div class="milestone ${cls}" onclick="${MILESTONE_DAYS.has(ms.day) ? `showDayPopup(${ms.day})` : ''}">
+        <div class="milestone-day">${ms.icon} ${ms.day}일차</div>
+        <div class="milestone-title">${ms.title}</div>
+        <div class="milestone-change">${ms.change}</div>
+        <div class="milestone-quote">"${ms.quote}"</div>
+        <span class="milestone-badge">${badge}</span>
+      </div>`;
+  });
+
+  // 캘린더
+  const grid = document.getElementById('calendarGrid');
+  const days7 = ['일','월','화','수','목','금','토'];
+  grid.innerHTML = days7.map(d => `<div class="day-label">${d}</div>`).join('');
+
+  const start = startStr ? new Date(startStr) : new Date();
+  const startDow = start.getDay();
+  for (let i = 0; i < startDow; i++) grid.innerHTML += `<div></div>`;
+
+  for (let d = 1; d <= 60; d++) {
+    const dt = new Date(start); dt.setDate(start.getDate() + d - 1);
+    const ds = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    const isChecked = checked.includes(ds);
+    const isToday   = ds === today;
+    const isMs      = MILESTONE_DAYS.has(d);
+    let cls = 'day-cell';
+    if (isChecked) cls += ' checked';
+    if (isToday)   cls += ' today';
+    if (isMs)      cls += ' milestone-day-cell';
+    const onclick = isMs ? `showDayPopup(${d})` : '';
+    grid.innerHTML += `<div class="${cls}" title="${d}일차" onclick="${onclick}"><span class="day-num">${d}</span></div>`;
+  }
+}
+
+function resetAll() {
+  if (confirm('출석 데이터를 모두 초기화할까요?')) {
+    localStorage.removeItem('gnc_v2');
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
